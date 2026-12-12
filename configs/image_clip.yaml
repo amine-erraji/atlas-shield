@@ -1,0 +1,10 @@
+# Default settings for scripts/run_experiment.py
+# Use with:  python scripts/run_experiment.py --config configs/image_clip.yaml
+# Any flag on the command line overrides the value here.
+
+features: features/clean.npz
+mode: leave_one_out
+C: 1.0
+test_fraction: 0.2
+seed: 0
+out: runs/e2_loo
