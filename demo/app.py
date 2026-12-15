@@ -52,12 +52,12 @@ def check_tab(kind):
 
 
 def build():
-    try:
-        demo = gr.Blocks(theme=core.THEME, css=core.CSS, title="Atlas Shield")
-        launch_kw = {}
-    except TypeError:  # newer Gradio takes theme/css in launch()
+    if int(gr.__version__.split(".")[0]) >= 6:  # Gradio 6 takes theme/css in launch()
         demo = gr.Blocks(title="Atlas Shield")
         launch_kw = {"theme": core.THEME, "css": core.CSS}
+    else:
+        demo = gr.Blocks(theme=core.THEME, css=core.CSS, title="Atlas Shield")
+        launch_kw = {}
     with demo:
         gr.HTML("<div class='header'><h1>ATLAS SHIELD</h1><p>Is this image or video real, or made by AI?</p></div>")
         with gr.Tab("Check image"):

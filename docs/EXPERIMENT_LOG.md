@@ -54,6 +54,52 @@ Random split, trained on clean + degraded (4,960 rows): AUC 0.9836, accuracy 0.9
   Check whether the WhatsApp resize/recompress makes real and fake images more different, or whether the
   two feature files differ in another way.
 
-### Next
+### Next (from 2026-11-28)
 - Calibrate the threshold (e.g. pick it on validation data, or temperature scaling) and re-measure accuracy.
 - Test on a second dataset with newer generators (Tiny-GenImage / modern phone photos).
+
+## 2026-12-14: E7 and E8, modern generators (OpenFake)
+
+- **Data:** OpenFake (ComplexDataLab, `core` config, **test** split, CC-BY-NC-4.0), streamed sample:
+  1,500 real (1,001 ImageNet + 499 DOCCI) and 2,975 fake from 20 generators (150 each, halfmoon 125):
+  aurora, ernie-image, ernie-image-turbo, flux.2-klein-9b, frames, gpt-image-1.5, gpt-image-2, halfmoon,
+  ideogram-2.0, illustrious, lumina, midjourney-7, nano-banana-pro, recraft-v2, recraft-v3, seedream-v5.0,
+  sora-2, veo-3, wan-video-2.5, z-image-turbo. All saved as JPEG q95, shorter side <= 512 px.
+- **Machine:** Kaggle Tesla T4. **Commands:** `scripts/download_openfake.py`, `scripts/extract_features.py`,
+  `scripts/cross_dataset.py` (modes `cross`, `mixed`; seeds 0, 1, 2).
+- **Threshold:** EER threshold on a 20% calibration slice of the training data (never the test set).
+
+### E7: trained on GenImage only, tested on OpenFake
+| | Value |
+|---|---|
+| AUC, all 4,475 images | 0.925 |
+| AUC, mean over 20 generators | 0.925 (lowest: sora-2 0.876, aurora 0.877, gpt-image-2 0.886) |
+| Fakes caught @0.5 | 97.3% |
+| Real photos called fake @0.5 | **31.5%** |
+| ... ImageNet real photos | 5.8% |
+| ... DOCCI real photos | **83.0%** |
+
+### E8: half of the OpenFake generators + half of its real photos added to training (3 seeds)
+Tested only on the other 10 generators and the other half of the real photos.
+
+| Mean of 3 seeds | Before (GenImage only) | After |
+|---|---|---|
+| AUC, mean over the 10 test generators | 0.927 | **0.991** |
+| Accuracy @cal, mean over generators | 0.691 | **0.915** |
+| Fakes caught @cal | 98.8% | 98.5% |
+| Real photos called fake @cal | 36.9% | **9.9%** |
+| ... ImageNet / DOCCI real photos | n/a | 5.3% / 19.3% |
+
+### What I see
+- The detector still **catches modern fakes** (97–99%), even from 2025–2026 tools it never saw.
+- Its errors are **false alarms on real photos that do not look like ImageNet**: 83% of DOCCI camera photos
+  were called fake. All training reals were ImageNet, so the probe partly learned "ImageNet-looking = real".
+  This is a dataset bias (shortcut), not a failure to see AI traces.
+- Adding varied real photos and some modern generators fixes most of it: false alarms 37% → 10%, while
+  fake detection stays at about 98.5%. Training on some modern generators also helps on other, unseen ones.
+- DOCCI false alarms are still 19% after E8: the next step is **more varied real photos** (phone photos,
+  WhatsApp-forwarded photos, DOCCI, Pexels), not more fakes.
+
+### Model v2 (`models/probe_weights_v2.npz`, used by the demo from 2026-12-14)
+Trained on all rows: GenImage clean + degraded copies (4,960) + all OpenFake (4,475). It has no held-out
+score of its own on OpenFake (it saw all of it); E8 is the honest estimate of its behaviour.

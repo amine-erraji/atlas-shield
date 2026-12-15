@@ -105,4 +105,12 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    import os
+    import sys
+
     main()
+    sys.stdout.flush()
+    # The streaming dataset can leave background download threads running, which keeps
+    # the process (and a notebook cell) alive forever after "Done.". All files are saved
+    # at this point, so exit immediately.
+    os._exit(0)

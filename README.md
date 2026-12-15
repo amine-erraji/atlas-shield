@@ -4,7 +4,7 @@ Detects whether an image is a real photo or made by an AI generator, and tests
 whether it still works on generators it **never saw** during training
 (research question 1 of the capstone).
 
-**Result:** AUC **0.962** on unseen generators and **0.985** on WhatsApp-compressed images after training with degraded copies (see [Results](#results)).
+**Results:** AUC **0.962** on unseen generators and **0.985** on WhatsApp-compressed images (GenImage). On 20 modern 2025–2026 generators (OpenFake: GPT-image-2, Nano Banana Pro, Midjourney 7, Sora 2, Veo 3 ...) it catches 97% of fakes; training on more varied data cut false alarms on real photos from 37% to 10% (see [Results](#results)).
 
 **How it works:** a frozen CLIP model turns each image into a 768-number
 "description" (feature vector). A small classifier (logistic regression) learns
@@ -111,6 +111,22 @@ What this shows:
 
 The model used by the demo (`runs/final`, trained with augmentation on a random 80% split) scores
 AUC 0.984 and accuracy 92.3% on the held-out 20%.
+
+### Modern generators (OpenFake, E7–E8)
+
+Tested on 4,475 OpenFake images: 1,500 real photos (ImageNet and DOCCI) and 2,975 fakes from 20 generators
+released 2025–2026, none of which the GenImage model ever saw.
+
+| | Trained on GenImage only (E7) | + half of OpenFake (E8, other half tested, 3 seeds) |
+|---|---|---|
+| AUC | 0.925 | **0.991** |
+| Fakes caught | 97.3% | 98.5% |
+| Real photos called fake | 31.5% | **9.9%** |
+| ... modern camera photos (DOCCI) | 83.0% | 19.3% |
+
+The GenImage model's mistakes were false alarms on real photos that do not look like ImageNet (all its
+training reals were ImageNet): a dataset bias. More varied real photos fix most of it. The demo uses
+model v2, trained on both datasets.
 
 **Limits:** 3,100 images, older generators (2021–2023), 224×224 views. Not yet tested on modern phone
 photos, newer generators or edited real photos.
