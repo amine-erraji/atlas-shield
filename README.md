@@ -4,6 +4,8 @@ Detects whether an image is a real photo or made by an AI generator, and tests
 whether it still works on generators it **never saw** during training
 (research question 1 of the capstone).
 
+**Result:** AUC **0.962** on unseen generators and **0.985** on WhatsApp-compressed images after training with degraded copies (see [Results](#results)).
+
 **How it works:** a frozen CLIP model turns each image into a 768-number
 "description" (feature vector). A small classifier (logistic regression) learns
 to separate real from fake using those numbers. Only the small classifier is
@@ -77,5 +79,38 @@ will be written to reorganise it into this layout.
 
 ## Results
 
-Fill in `docs/EXPERIMENT_LOG.md` after every run. Do not copy numbers from
-papers into it; only numbers from your own runs.
+Data: 3,100 images from a GenImage subset: 1,000 real photos and 300 images from each of
+7 generators (ADM, BigGAN, GLIDE, Midjourney, Stable Diffusion 1.5, VQDM, Wukong).
+Features: frozen CLIP ViT-L/14, extracted on a Kaggle Tesla T4. Every leave-one-out number is the
+mean over 3 random seeds (± standard deviation). Full numbers: `docs/EXPERIMENT_LOG.md`.
+
+**Main result: on generators it never saw in training, the detector reaches AUC 0.962 ± 0.003.**
+
+| Experiment | Test images | AUC | Accuracy @0.5 | EER |
+|---|---|---|---|---|
+| E1 random split (all generators seen) | clean | 0.982 | 0.932 | 0.061 |
+| E2 leave-one-generator-out | clean | 0.962 ± 0.003 | 0.888 ± 0.004 | 0.091 |
+| E6a leave-one-out, trained on clean only | WhatsApp-like | 0.973 ± 0.002 | 0.901 ± 0.002 | 0.074 |
+| E6c control: 5,200 training rows, no degradation | WhatsApp-like | 0.976 ± 0.002 | 0.901 ± 0.004 | 0.069 |
+| E6b leave-one-out, trained with degraded copies | WhatsApp-like | **0.985 ± 0.002** | **0.929 ± 0.004** | **0.054** |
+
+AUC on each unseen generator (E2, clean test):
+
+| ADM | BigGAN | GLIDE | Midjourney | SD 1.5 | VQDM | Wukong |
+|---|---|---|---|---|---|---|
+| 0.990 | 0.998 | 0.975 | 0.989 | **0.884** | **0.907** | 0.991 |
+
+What this shows:
+- **Generalisation works, with weak spots.** Five unseen generators score AUC ≥ 0.975. Stable Diffusion 1.5
+  and VQDM are the hardest (AUC 0.88–0.91, accuracy about 74%).
+- **The 0.5 threshold is too high for unseen generators.** On SD 1.5 the best threshold (at the EER) is
+  0.26, so many fakes get "real". Accuracy is lower than AUC for this reason; calibration is the next step.
+- **Training on degraded copies helps.** On WhatsApp-like test images, AUC rises from 0.976 (control) to
+  0.985 and accuracy from 90.1% to 92.9%. The control has the same amount of training data, so the gain
+  comes from the degradation, not from more rows. VQDM improves most (0.956 → 0.980).
+
+The model used by the demo (`runs/final`, trained with augmentation on a random 80% split) scores
+AUC 0.984 and accuracy 92.3% on the held-out 20%.
+
+**Limits:** 3,100 images, older generators (2021–2023), 224×224 views. Not yet tested on modern phone
+photos, newer generators or edited real photos.
