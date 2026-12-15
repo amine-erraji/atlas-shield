@@ -18,7 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # torch is installed separately (its version depends on your GPU), see README.
-ml = ["transformers>=4.40"]
+ml = ["transformers>=4.40", "datasets>=2.18"]
 dev = ["pytest>=8"]
 
 [tool.setuptools.packages.find]

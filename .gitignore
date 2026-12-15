@@ -11,3 +11,6 @@ __pycache__/
 *.egg-info/
 .venv/
 .pytest_cache/
+
+# the tiny trained probe used by the demo (6 KB) is shared on purpose
+!demo/probe_weights.npz
