@@ -44,7 +44,12 @@ def main(argv=None):
     p.add_argument("--split", default="test")
     p.add_argument("--out", default="data/openfake")
     p.add_argument("--per-generator", type=int, default=150, dest="per_generator")
-    p.add_argument("--real", type=int, default=1500)
+    p.add_argument("--real", type=int, default=1500, help="total real images")
+    p.add_argument("--real-per-source", type=int, default=None, dest="real_per_source",
+                   help="at most N real images from each real source (laion, pexels, docci ...), for variety")
+    p.add_argument("--shuffle", action="store_true",
+                   help="shuffle the stream (shard order + buffer) so the sample covers many generators and sources")
+    p.add_argument("--seed", type=int, default=0)
     p.add_argument("--max-rows", type=int, default=60000, dest="max_rows")
     p.add_argument("--min-per-generator", type=int, default=30, dest="min_per_generator",
                    help="generators with fewer images than this are deleted at the end")
@@ -53,6 +58,8 @@ def main(argv=None):
     from datasets import load_dataset
 
     ds = load_dataset(args.dataset, args.ds_config, split=args.split, streaming=True)
+    if args.shuffle:
+        ds = ds.shuffle(seed=args.seed, buffer_size=500)
     label_feature = ds.features.get("label") if ds.features else None
 
     def is_real(label) -> bool:
@@ -62,7 +69,7 @@ def main(argv=None):
         return names[label].lower() == "real" if names else int(label) == 0
 
     root = Path(args.out)
-    fake_count, real_count = Counter(), 0
+    fake_count, real_count, real_by_source = Counter(), 0, Counter()
     for i, ex in enumerate(ds):
         if i >= args.max_rows:
             break
@@ -70,6 +77,8 @@ def main(argv=None):
         source = safe_name(ex.get("model") or "unknown")
         if real:
             if real_count >= args.real:
+                continue
+            if args.real_per_source is not None and real_by_source[source] >= args.real_per_source:
                 continue
             folder = root / "real" / source
         else:
@@ -86,6 +95,7 @@ def main(argv=None):
         img.save(folder / f"{source}_{n:05d}.jpg", quality=95)
         if real:
             real_count += 1
+            real_by_source[source] += 1
         else:
             fake_count[source] += 1
         if i % 1000 == 0:
@@ -97,6 +107,7 @@ def main(argv=None):
             f.unlink()
         (root / "fake" / g).rmdir()
     kept = {g: n for g, n in sorted(fake_count.items()) if g not in small}
+    print(f"\nReal images by source: {dict(sorted(real_by_source.items()))}")
     print(f"\nDone. {real_count} real images, {sum(kept.values())} fake images from {len(kept)} generators:")
     for g, n in kept.items():
         print(f"  {g}: {n}")

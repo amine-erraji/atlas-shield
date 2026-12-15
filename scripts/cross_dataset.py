@@ -9,6 +9,10 @@ Examples:
     python scripts/cross_dataset.py --train-features features/clean.npz --extra-train features/train_aug.npz \
         --test-features features/openfake.npz --mode mixed --out runs/e8_mixed
 
+    # E9: train on GenImage + OpenFake TRAIN split, test on OpenFake TEST split (held-out generators)
+    python scripts/cross_dataset.py --train-features features/clean.npz features/openfake_train.npz \
+        --extra-train features/train_aug.npz --test-features features/openfake.npz --mode cross --out runs/e9
+
     # New demo model: trained on BOTH datasets (all rows)
     python scripts/cross_dataset.py --train-features features/clean.npz --extra-train features/train_aug.npz \
         --test-features features/openfake.npz --mode cross --out runs/e7_cross \
@@ -31,7 +35,8 @@ from atlas_shield.image.probe import save_probe, train_probe
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--train-features", required=False, default="features/clean.npz", dest="train_features")
+    p.add_argument("--train-features", nargs="+", default=["features/clean.npz"], dest="train_features",
+                   help="one or more feature files to train on (they are combined)")
     p.add_argument("--extra-train", default=None, dest="extra_train", help="degraded copies of the training images")
     p.add_argument("--test-features", required=False, default="features/openfake.npz", dest="test_features")
     p.add_argument("--mode", default="cross", choices=["cross", "mixed"])
@@ -46,7 +51,7 @@ def main(argv=None):
                    help="same model as weights for the demo app (coef + intercept .npz)")
     args = parse_with_config(p, argv)
 
-    train = load_features(args.train_features)
+    train = _concat(*[load_features(f) for f in args.train_features])
     test = load_features(args.test_features)
     extra = load_features(args.extra_train) if args.extra_train else None
 
