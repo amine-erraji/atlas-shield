@@ -7,7 +7,7 @@ No login, and nothing is saved: each file is analysed and then discarded.
 |---|---|
 | `app.py` | The public demo page (Gradio) |
 | `atlas_core.py` | The detector: CLIP views, video frames, NOT SURE rule |
-| `probe_weights.npz` | The trained linear probe (768 weights + bias): model v2, trained on GenImage + OpenFake |
+| `probe_weights.npz` | The trained linear probe (768 weights + bias): model v3, trained on GenImage + OpenFake (90 generators) |
 | `requirements.txt` | Libraries |
 
 ## Run it on your laptop

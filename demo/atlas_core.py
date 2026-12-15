@@ -516,9 +516,9 @@ details {margin-top:12px; text-align:left}
 .limits {font-size:.9em; opacity:.8}
 """
 THEME = gr.themes.Soft(primary_hue="blue", secondary_hue="slate")
-LIMITS = """**Limits of this early version:** the model (v2) was trained on about 9,400 images: real photos plus
-fakes from 27 AI generators (2021-2026). In tests it caught about 98% of fakes but still called about 1 in 10
-real photos fake, more often for sharp modern camera photos. It can also be wrong on edited photos. Videos are judged frame by
+LIMITS = """**Limits of this early version:** the model (v3) was trained on about 14,000 images: real photos from
+4 sources plus fakes from 90 AI generators (2021-2026). On generators it had never seen, it caught about 9 in 10
+fakes and called about 1 in 7 real photos fake, more often sharp modern camera photos. It can also be wrong on edited photos. Videos are judged frame by
 frame, so face-swap deepfakes may be missed. Do not use it alone to make decisions about a person."""
 
 

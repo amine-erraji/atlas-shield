@@ -4,7 +4,7 @@ Detects whether an image is a real photo or made by an AI generator, and tests
 whether it still works on generators it **never saw** during training
 (research question 1 of the capstone).
 
-**Results:** AUC **0.962** on unseen generators and **0.985** on WhatsApp-compressed images (GenImage). On 20 modern 2025–2026 generators (OpenFake: GPT-image-2, Nano Banana Pro, Midjourney 7, Sora 2, Veo 3 ...) it catches 97% of fakes; training on more varied data cut false alarms on real photos from 37% to 10% (see [Results](#results)).
+**Results:** AUC **0.962** on unseen generators and **0.985** on WhatsApp-compressed images (GenImage). On 20 modern 2025–2026 generators (OpenFake: GPT-image-2, Nano Banana Pro, Midjourney 7, Sora 2, Veo 3 ...) training on 63 other modern generators and more varied real photos raised AUC from 0.925 to 0.959 and cut false alarms on real photos from 31.5% to 13.8% (see [Results](#results)).
 
 **How it works:** a frozen CLIP model turns each image into a 768-number
 "description" (feature vector). A small classifier (logistic regression) learns
@@ -117,16 +117,19 @@ AUC 0.984 and accuracy 92.3% on the held-out 20%.
 Tested on 4,475 OpenFake images: 1,500 real photos (ImageNet and DOCCI) and 2,975 fakes from 20 generators
 released 2025–2026, none of which the GenImage model ever saw.
 
-| | Trained on GenImage only (E7) | + half of OpenFake (E8, other half tested, 3 seeds) |
-|---|---|---|
-| AUC | 0.925 | **0.991** |
-| Fakes caught | 97.3% | 98.5% |
-| Real photos called fake | 31.5% | **9.9%** |
-| ... modern camera photos (DOCCI) | 83.0% | 19.3% |
+| | E7: GenImage only | E8: + half of OpenFake test (other half tested, 3 seeds) | E9: + OpenFake train (63 other generators) |
+|---|---|---|---|
+| AUC | 0.925 | **0.991** | 0.959 |
+| Fakes caught | 97.3% | 98.5% | 91.4% |
+| Real photos called fake | 31.5% | **9.9%** | 13.8% |
+| ... modern camera photos (DOCCI) | 83.0% | 19.3% | 34.3% |
+
+E8 trains on DOCCI photos and on generators from the same 2025–2026 set; E9 is the stricter test: no test
+generator and no DOCCI photo is in its training data.
 
 The GenImage model's mistakes were false alarms on real photos that do not look like ImageNet (all its
 training reals were ImageNet): a dataset bias. More varied real photos fix most of it. The demo uses
-model v2, trained on both datasets.
+model v3: about 14,200 images, 90 generators and 4 real-photo sources.
 
 **Limits:** 3,100 images, older generators (2021–2023), 224×224 views. Not yet tested on modern phone
 photos, newer generators or edited real photos.

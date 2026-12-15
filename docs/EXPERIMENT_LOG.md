@@ -100,6 +100,38 @@ Tested only on the other 10 generators and the other half of the real photos.
 - DOCCI false alarms are still 19% after E8: the next step is **more varied real photos** (phone photos,
   WhatsApp-forwarded photos, DOCCI, Pexels), not more fakes.
 
-### Model v2 (`models/probe_weights_v2.npz`, used by the demo from 2026-12-14)
+### Model v2 (`models/probe_weights_v2.npz`, used by the demo on 2026-12-14, replaced by v3)
 Trained on all rows: GenImage clean + degraded copies (4,960) + all OpenFake (4,475). It has no held-out
 score of its own on OpenFake (it saw all of it); E8 is the honest estimate of its behaviour.
+
+## 2026-12-14: E9, training on OpenFake's train split (fair cross-generator test)
+
+- **New training data:** OpenFake `core` **train** split, streamed with `--shuffle`, `--per-generator 100`,
+  `--real-per-source 400`: 800 real (LAION 400, Pexels 400) and 5,795 fakes from 63 generators
+  (e.g. dalle-3, midjourney-6, imagen-3/4, flux-1.1-pro, flux.1-dev, gpt-image-1, seedream-v4, sd-3.5, sdxl variants,
+  grok, qwen-image, wan-video-2.2). **No generator overlaps** with the 20 test generators.
+- **E9:** train = GenImage clean (+ degraded copies) + OpenFake-train; test = the OpenFake test sample from E7.
+
+| | E7: GenImage only | E9: + OpenFake train |
+|---|---|---|
+| AUC, all 4,475 test images | 0.925 | **0.959** |
+| AUC, mean over 20 generators | 0.925 | 0.959 |
+| Fakes caught @0.5 | 97.3% | 91.4% |
+| Real photos called fake @0.5 | 31.5% | **13.8%** |
+| ... ImageNet | 5.8% | 3.6% |
+| ... DOCCI (not in any training data) | 83.0% | 34.3% |
+| Calibrated threshold | 0.42 | 0.57 |
+
+Weakest generators in E9: recraft-v3 (AUC 0.880), ideogram-2.0 (0.894), aurora (0.914), halfmoon (0.913).
+Strongest: illustrious (0.998), wan-video-2.5 (0.995), seedream-v5.0 (0.990), gpt-image-1.5 (0.989).
+
+### What I see
+- With more real-photo sources and 63 extra generators, false alarms on real photos fall from 31.5% to 13.8%
+  on completely unseen generators and real sources, and AUC rises from 0.925 to 0.959.
+- Trade-off: fewer fakes caught at 0.5 (97.3% → 91.4%). The detector became more careful about saying "fake".
+- DOCCI is still the hardest real source (34% false alarms) because no DOCCI-like photos were in training here.
+
+### Model v3 (`models/probe_weights_v3.npz`, used by the demo from 2026-12-14)
+Trained on all rows: GenImage (3,100 + degraded copies), OpenFake train (6,595) and OpenFake test sample (4,475):
+about 14,200 images, 90 generators, 4 real-photo sources (ImageNet, DOCCI, LAION, Pexels). No held-out score of
+its own; E9 is the honest estimate for generators and real sources it has not seen.
