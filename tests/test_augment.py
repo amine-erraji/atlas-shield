@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from atlas_shield.data.augment import get_degrader, jpeg, random_degradation, resize_round_trip, whatsapp_like
+from atlas_shield.data.augment import get_degrader, jpeg, photo_edit, random_degradation, resize_round_trip, whatsapp_like
 
 
 @pytest.fixture
@@ -38,3 +38,17 @@ def test_get_degrader():
     assert callable(get_degrader("whatsapp"))
     with pytest.raises(ValueError):
         get_degrader("tiktok")
+
+
+def test_photo_edit_keeps_size_changes_pixels_and_is_reproducible(img):
+    a = photo_edit(img, np.random.default_rng(3))
+    b = photo_edit(img, np.random.default_rng(3))
+    assert a.size == img.size and a.mode == "RGB"
+    assert np.array_equal(np.asarray(a), np.asarray(b))
+    assert not np.array_equal(np.asarray(a), np.asarray(img))
+
+
+def test_photo_edit_runs_every_edit(img):
+    for seed in range(40):  # many seeds so every edit type is exercised
+        assert photo_edit(img, np.random.default_rng(seed)).size == img.size
+    assert callable(get_degrader("edit"))

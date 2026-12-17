@@ -8,6 +8,7 @@ Examples:
     python scripts/extract_features.py --data data/images --out features/clean.npz
     python scripts/extract_features.py --data data/images --out features/train_aug.npz --degrade random --seed 1
     python scripts/extract_features.py --data data/images --out features/whatsapp.npz --degrade whatsapp --seed 2
+    python scripts/extract_features.py --data data/openfake --out features/openfake_edit.npz --degrade edit --seed 4
 """
 
 import argparse
@@ -24,7 +25,7 @@ def main(argv=None):
     p.add_argument("--data", required=False, default="data/images", help="folder with real/ and fake/<generator>/")
     p.add_argument("--out", required=False, default="features/clean.npz")
     p.add_argument("--model", default=DEFAULT_MODEL)
-    p.add_argument("--degrade", default="none", help="none | random | whatsapp | jpeg50")
+    p.add_argument("--degrade", default="none", help="none | random | whatsapp | edit | jpeg50")
     p.add_argument("--batch-size", type=int, default=32, dest="batch_size")
     p.add_argument("--limit-per-source", type=int, default=None, dest="limit_per_source",
                    help="use only N images per folder (quick tests)")

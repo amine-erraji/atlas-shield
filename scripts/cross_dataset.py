@@ -37,7 +37,8 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--train-features", nargs="+", default=["features/clean.npz"], dest="train_features",
                    help="one or more feature files to train on (they are combined)")
-    p.add_argument("--extra-train", default=None, dest="extra_train", help="degraded copies of the training images")
+    p.add_argument("--extra-train", nargs="+", default=None, dest="extra_train",
+                   help="one or more files of degraded/edited copies of the training images")
     p.add_argument("--test-features", required=False, default="features/openfake.npz", dest="test_features")
     p.add_argument("--mode", default="cross", choices=["cross", "mixed"])
     p.add_argument("--fraction", type=float, default=0.5, help="mixed mode: share of test generators added to training")
@@ -53,7 +54,7 @@ def main(argv=None):
 
     train = _concat(*[load_features(f) for f in args.train_features])
     test = load_features(args.test_features)
-    extra = load_features(args.extra_train) if args.extra_train else None
+    extra = _concat(*[load_features(f) for f in args.extra_train]) if args.extra_train else None
 
     kw = dict(extra=extra, C=args.C, seed=args.seed, calib_fraction=args.calib_fraction)
     results = run_cross(train, test, **kw) if args.mode == "cross" else run_mixed(train, test, fraction=args.fraction, **kw)
