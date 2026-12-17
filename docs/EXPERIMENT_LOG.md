@@ -135,3 +135,39 @@ Strongest: illustrious (0.998), wan-video-2.5 (0.995), seedream-v5.0 (0.990), gp
 Trained on all rows: GenImage (3,100 + degraded copies), OpenFake train (6,595) and OpenFake test sample (4,475):
 about 14,200 images, 90 generators, 4 real-photo sources (ImageNet, DOCCI, LAION, Pexels). No held-out score of
 its own; E9 is the honest estimate for generators and real sources it has not seen.
+
+## 2026-12-16: E10, three answers (REAL / AI-EDITED / AI-GENERATED)
+
+- **New data:** OpenFake `supplement_edit` (instruction-guided edits of COCO/YFCC photos), streamed:
+  900 AI-edited images from 6 edit models (150 each) + their 898 real originals. Edit families: human appearance,
+  scene context, semantic falsification, text/symbols, object/subject (e.g. "replace the black cap with a white
+  cap", "remove the 123RF watermark"). Mostly **local** edits.
+- **Ordinary edits:** `photo_edit` (2–4 of: brightness, contrast, saturation, tint, sharpen, vignette, crop,
+  caption bar, mirror, autocontrast, then JPEG 75–95). Edited copies keep their label.
+- **Training:** GenImage clean + OpenFake train + 4 edit models (FLUX.2 klein base 4B/9B, LongCat, LongCat Turbo)
+  + degraded/edited copies: 15,253 rows (4,058 real, 1,200 AI-edited, 9,995 AI-generated).
+  3-class logistic regression on CLIP ViT-L/14 features, balanced class weights.
+- **Test:** 2 edit models never trained on (Qwen-Image-Edit-2511, FLUX.2 klein 9B), OpenFake test sample,
+  and the same OpenFake test images with ordinary edits.
+
+| Test group | n | → REAL | → AI-EDITED | → AI-GENERATED |
+|---|---|---|---|---|
+| OpenFake real photos | 1500 | **0.785** | 0.113 | 0.102 |
+| OpenFake real photos, ordinary edits | 1500 | **0.738** | 0.185 | 0.077 |
+| OpenFake AI-generated (20 unseen generators) | 2975 | 0.071 | 0.114 | **0.815** |
+| OpenFake AI-generated, ordinary edits | 2975 | 0.078 | 0.227 | **0.695** |
+| AI-edited, unseen edit tools | 300 | 0.260 | **0.653** | 0.087 |
+| ... their real originals | 269 | 0.249 | 0.695 | 0.056 |
+
+### What I see
+- **Ordinary edits mostly stay REAL** (78.5% → 73.8%): the photo_edit augmentation works.
+- **AI-EDITED does not work with whole-image features.** The real originals are called AI-edited *more often*
+  (69.5%) than the AI edits themselves (65.3%). The class learned "looks like a COCO/Flickr photo", not the edit.
+- **Why:** in CLIP space an edited image and its original are almost the same point: median cosine similarity
+  **0.951** (10th percentile 0.842), versus 0.458 for two unrelated real photos. One global embedding of a
+  224×224 view cannot show a local change.
+- Not deployed: the demo keeps the 2-class v3 model.
+
+### Next
+- Region-level analysis: CLIP features of a grid of tiles per image; an edit should appear as tiles that disagree
+  with the rest. This also produces the heatmap for the demo.
